@@ -1,0 +1,72 @@
+/* main layout: details panel beside the calendar only when there is room (>= 1400px) */
+.main { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (min-width: 1400px) { .main { grid-template-columns: minmax(0, 1fr) 380px; } }
+
+/* calendar */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+/* Each week is a lane: a heavy lane line on top, the lane number set large on the left. */
+.cal { column-gap: 3px; row-gap: 3px; }
+/* day names stay pinned under the top bar while the weeks scroll past */
+.dow { font: 600 12.5px/1 var(--body); color: var(--muted); padding: 10px 8px 8px; position: sticky; top: var(--nav-h, 57px); z-index: 4;
+  background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+.wk { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-top: 16px; padding: 6px 2px 4px; border-top: 3px solid var(--ink); }
+.wk { scroll-margin-top: calc(var(--nav-h, 57px) + 36px); }  /* a jump to a week lands below the sticky nav and day names */
+.wk h2 { margin: 0; display: inline-flex; align-items: baseline; gap: 8px; }
+.wk .wk-w { font: 600 13px/1 var(--body); color: var(--muted); }
+.wk .wk-n { font: 800 expanded 44px/.8 var(--display); letter-spacing: -.02em; }
+.wk .lab { font-size: 13px; font-weight: 700; margin: 0; padding: 3px 9px; border-radius: 3px; background: var(--ink); color: var(--bg); }
+.wk .tot { font-size: 13.5px; color: var(--muted); margin: 0; display: inline-flex; flex-wrap: wrap; gap: 2px 0; }
+.wk .tot .t1 ~ .t1 { border-left: 1px solid var(--line); margin-left: 10px; padding-left: 10px; }
+.wk .tot .t1 > span[aria-hidden] { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wk .tot .t1-ico { display: inline-flex; }
+.day { background: var(--surface); border-top: 1px solid var(--line); min-height: 104px; padding: 7px 7px 7px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.day.win { background: var(--window); border-top: 3px solid var(--window-ink); padding-top: 6px; }
+/* "+" to add a workout: a full-width box right below the day's workouts, shown when you hover the day or tab
+   to it (it keeps its space when hidden, so the calendar doesn't jump) */
+.day-add { width: 100%; min-height: 28px; display: grid; place-items: center; padding: 0; flex: none;
+  border: 1px dashed var(--muted); border-radius: 3px; background: transparent; color: var(--muted); font: 700 18px/1 var(--body);
+  cursor: pointer; opacity: 0; }
+.day:hover .day-add, .day-add:focus-visible { opacity: 1; }
+.day-add:hover { border-style: solid; border-color: var(--ink); background: var(--ink); color: var(--bg); }
+@media (hover: none) { .day-add { opacity: .7; } }  /* touch screens can't hover */
+@media print { .day-add { display: none; } }
+.day.win.empty-day { background: var(--surface); }  /* a free day on the watch: just the band on top */
+.day.today { box-shadow: inset 0 0 0 2px var(--ink); border-top-color: var(--ink); }
+.day.out { background: transparent; border-top-color: transparent; }
+.dnum { display: flex; justify-content: space-between; gap: 4px; font: 500 semi-condensed 12.5px/1.2 var(--body); color: var(--muted); }
+.dnum .dl { display: none; }
+.dnum .tdy { font-weight: 800; color: var(--ink); }
+.day.win .dnum { color: var(--window-ink); }
+.chips { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+
+.chip { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 3px; padding: 6px 7px 5px; font-stretch: semi-condensed; cursor: pointer; display: grid; gap: 3px; min-width: 0; }
+.chip:hover { border-color: var(--muted); }
+.chip[draggable="true"] { cursor: grab; }
+.chip.dragging { opacity: .45; }
+.day.drop-ok { outline: 2px dashed var(--focus); outline-offset: -3px; }
+/* reordering within a day: a line above or below the workout it will land next to */
+.chip.drop-before { box-shadow: 0 -4px 0 -1px var(--focus); }
+.chip.drop-after { box-shadow: 0 4px 0 -1px var(--focus); }
+.day.drop-no { outline: 2px dashed var(--bad); outline-offset: -3px; }
+.move { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.move input { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; min-height: 38px; }
+.move button { border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 4px; padding: 6px 14px; font-weight: 600; cursor: pointer; min-height: 38px; }
+.toast { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  display: flex; gap: 14px; align-items: center; max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg);
+  border-radius: 4px; padding: 10px 12px 10px 16px; box-shadow: var(--float); font-size: 14.5px; }
+.toast.err { background: var(--bad); color: #fff; }
+.toast button { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 5px 12px; font-weight: 700; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.chip .t { font-weight: 650; font-size: 13.5px; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
+.chip .m { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; font-size: 12px; color: var(--muted); }
+.chip .m .mono { white-space: nowrap; }
+.chip .sp { font-weight: 700; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; }
+.ico { flex: none; display: inline-block; vertical-align: -2px; }
+.sheet-sport { display: inline-flex; align-items: center; gap: 6px; }
+.stat dt { display: inline-flex; align-items: center; gap: 5px; }
+.chip > svg { display: block; width: 100%; height: 16px; }
+
+/* the goal day: a finish flag with the goal's name, and an ink frame around the day */
+.day.goal-day { box-shadow: inset 0 0 0 2px var(--ink); }
+.goal-flag { margin: 2px 6px 4px; display: flex; align-items: center; gap: 4px; font: 700 11.5px/1.2 var(--body); color: var(--ink); }
+.goal-flag svg { flex: none; }

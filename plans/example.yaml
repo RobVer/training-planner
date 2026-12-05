@@ -1,0 +1,68 @@
+# Example plan showing every feature of the format (version 1).
+# Validate offline:   uv run garmin-planner preview example.yaml
+version: 1
+id: example                       # Garmin workouts get named "[plan:example] <title>"
+name: Example week
+start_date: 2026-11-30
+timezone: Europe/Amsterdam
+athlete:
+  ftp_w: 250                      # needed for power_pct_ftp targets
+  swim_css: "1:45"                # per 100 m; only used for duration estimates
+  blocked_weekdays: []            # days with no training at all; sessions there are rejected
+  threshold_pace: "4:45"
+  threshold_hr: 170
+sessions:
+  - date: 2026-11-30
+    sport: strength
+    title: Bench day
+    notes: Free text shown with the workout in Garmin Connect.
+    steps:
+      - {type: warmup, duration: 8min}                       # strength warm-up: no target
+      - {type: exercise, exercise: Barbell Bench Press, sets: 4, reps: 5, rest: 3min, weight_kg: 80}
+      - {type: exercise, exercise: Plank, sets: 3, duration: 45s, rest: 45s}
+
+  - date: 2026-12-02
+    sport: running
+    title: 5x1km @ 5k pace
+    steps:
+      - {type: warmup, duration: 15min, target: {pace: "5:20-5:50"}}   # pace = min:ss per km
+      - type: repeat
+        count: 5
+        skip_last_rest: true          # drop the final recovery
+        steps:
+          - {type: interval, distance: 1km, target: {pace: "3:55-3:59"}}
+          - {type: recovery, duration: 2:30, target: {hr: "120-150"}}  # bpm range
+      - {type: cooldown, lap_button: true, target: {hr_zone: 2}}      # ends when you press lap
+
+  - date: 2026-12-06
+    sport: cycling
+    title: Sweet spot 3x12min
+    steps:
+      - {type: warmup, duration: 15min, target: {power_pct_ftp: "50-65"}}
+      - type: repeat
+        count: 3
+        steps:
+          - {type: interval, duration: 12min, target: {power_pct_ftp: "88-93"}}
+          - {type: recovery, duration: 4min, target: {power: "130-160"}}   # watts
+      - {type: cooldown, duration: 10min, target: {power_zone: 1}}
+
+  - date: 2026-12-05
+    sport: swimming
+    title: CSS 10x100
+    pool_length_m: 25               # default: athlete.pool_length_m, else 25
+    steps:
+      - {type: warmup, distance: 300m, stroke: free, target: {swim_intensity: easy}}
+      - {type: interval, distance: 200m, stroke: free, equipment: pull_buoy, target: {swim_intensity: moderate}}
+      - {type: rest, duration: 30s}                                     # rest at the wall
+      - type: repeat
+        count: 10
+        steps:
+          - {type: interval, distance: 100m, stroke: free, target: {css_offset: -2}}   # 2 s/100m faster than CSS
+          - {type: rest, duration: 15s}
+      - {type: cooldown, distance: 200m, stroke: any, target: {swim_intensity: recovery}}
+
+  - date: 2026-12-04
+    sport: mobility
+    title: Hips and ankles
+    steps:
+      - {type: interval, duration: 20min, note: "Couch stretch, 90/90, ankle rocks"}

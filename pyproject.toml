@@ -1,0 +1,29 @@
+[project]
+name = "garmin-planner"
+version = "0.1.0"
+description = "Design structured training plans and schedule them on Garmin Connect via MCP"
+readme = "README.md"
+authors = [
+    { name = "RobVer", email = "58036019+RobVer@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "garminconnect[workout]==0.3.20",
+    "keyring>=25.7.0",
+    "mcp>=2.3.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+    "tzdata>=2026.6",
+]
+
+[project.scripts]
+garmin-planner = "garmin_planner:main"
+
+[build-system]
+requires = ["uv_build>=0.11.1,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

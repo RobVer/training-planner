@@ -1,0 +1,124 @@
+/* "Lane sheet": the plan reads like a coach's lane sheet at the track. Each week is a lane with its
+   number set large in expanded type; the days that are on the watch are a tinted lane band.
+   One family (Archivo) carries everything: expanded for headings and lane numbers, normal width for
+   text, semi-condensed tabular figures for paces and distances. No all-caps labels.
+   Layout: week rows x 7 day columns, a sticky session sheet on the right; below 820px the grid
+   becomes a stacked day list and the sheet follows the calendar.
+   Colours meet WCAG AA (4.5:1) for text on --surface in both themes. */
+:root {
+  --bg: #e7ebf0; --surface: #fbfcfd; --sunk: #dde3ea; --ink: #172238; --muted: #536079; --line: #c6cfdb;
+  --run: #c2410c; --ride: #1d6cc9; --lift: #6a4ad3; --swim: #0b7b7d; --hiit: #c2255c; --cardio: #237a35; --flex: #806500; --other: #5b6678;
+  --window: #d9e3f4; --window-ink: #223d7a;
+  --ok: #1a7340; --warn: #8f5b0c; --bad: #b3261e; --focus: #2457c5;
+  --float: 0 14px 36px rgb(16 26 48 / .18), 0 2px 6px rgb(16 26 48 / .08);
+  --plan-fade: .4;  /* planned-but-not-done bars in Weekly load; darker backgrounds need more */
+  --display: "Archivo", "Arial", sans-serif;
+  --body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Archivo", system-ui, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1422; --surface: #141d2f; --sunk: #1b263c; --ink: #e5eaf3; --muted: #9ba7bd; --line: #29354d;
+  --run: #ff8a57; --ride: #6aaeff; --lift: #ab98ff; --swim: #4fd3d4; --hiit: #ff7aa8; --cardio: #66d87e; --flex: #e0c24f; --other: #a7b1c2;
+  --window: #1c2b4c; --window-ink: #a9c3f6;
+  --ok: #5fd08f; --warn: #f0b45a; --bad: #ff7b6e; --focus: #7fa9ff;
+  --float: 0 14px 36px rgb(0 0 0 / .45), 0 2px 6px rgb(0 0 0 / .3); --plan-fade: .6; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0d1422; --surface: #141d2f; --sunk: #1b263c; --ink: #e5eaf3; --muted: #9ba7bd; --line: #29354d;
+  --run: #ff8a57; --ride: #6aaeff; --lift: #ab98ff; --swim: #4fd3d4; --hiit: #ff7aa8; --cardio: #66d87e; --flex: #e0c24f; --other: #a7b1c2;
+  --window: #1c2b4c; --window-ink: #a9c3f6;
+  --ok: #5fd08f; --warn: #f0b45a; --bad: #ff7b6e; --focus: #7fa9ff;
+  --float: 0 14px 36px rgb(0 0 0 / .45), 0 2px 6px rgb(0 0 0 / .3); --plan-fade: .6; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); font-variant-numeric: tabular-nums; margin: 0; }
+body.large .wrap { zoom: 1.18; }
+.wrap { max-width: 1680px; margin: 0 auto; padding-block: 18px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 16px; top: -60px; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 4px; z-index: 20; font-weight: 600; }
+.skip:focus { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+.print-only { display: none; }
+
+/* header */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 32px; align-items: end; }
+@media (max-width: 700px) { .top { grid-template-columns: minmax(0, 1fr); } }
+.eyebrow { font: 600 14px/1.3 var(--body); color: var(--muted); }
+h1 { font: 800 expanded clamp(30px, 4vw, 44px)/1 var(--display); letter-spacing: -.02em; margin: 6px 0 8px; text-wrap: balance; }
+#view-plan .top h1 { font-size: clamp(22px, 2.4vw, 28px); margin: 0 0 4px; }
+
+/* Next workout: the first card of the row under the header, beside Today and Weekly load. A workout today
+   wears the watch-window colours of the calendar; otherwise the card says so and shows the next one smaller. */
+.next { order: -1; min-width: 0; background: var(--window); color: var(--ink); border-top: 3px solid var(--window-ink); border-radius: 0 0 4px 4px;
+  padding: 12px 16px 14px; display: grid; gap: 10px; align-content: start; }
+.next-main { min-width: 0; }
+.next-pre { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.next-when { margin: 0 0 2px; font: 700 15px/1.3 var(--body); color: var(--window-ink); }
+.next h2 { margin: 0 0 6px; font: 800 expanded clamp(24px, 2.3vw, 34px)/1.02 var(--display); letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.next-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; font-size: 14px; }
+.next-meta .sp { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.next-st { display: inline-flex; align-items: center; gap: 6px; }
+.next-prof { display: flex; align-items: flex-end; border-bottom: 1px solid color-mix(in srgb, var(--window-ink) 40%, transparent); }
+.next-prof svg { display: block; width: 100%; height: 40px; }
+.next-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.next-acts .btn { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; min-height: 34px; padding: 5px 12px; font-size: 14px; }
+.next-acts .btn.ghost { border-color: var(--window-ink); color: var(--window-ink); }
+.next-acts .btn svg { width: 15px; height: 15px; }
+/* No workout today: a plain card that says so, then the first upcoming workout under a thin rule. */
+.next.later { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--ink); }
+.next.later h2 { font: 750 17px/1.2 var(--display); letter-spacing: 0; margin: 0; }
+.next.later .next-pre b { color: var(--ink); }
+.next-also { margin: 8px 0 0; font-size: 14px; color: var(--window-ink); }
+.next-also-b { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: 600 14px/1.4 var(--body);
+  color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* the upcoming workout: the calendar card, scaled up (same parts, status edge and selection ring) */
+.chip.chip-lg { position: relative; padding: 0; gap: 0; font-stretch: normal; display: flex; flex-direction: column; }
+/* the card's content is one button (opens the steps); the edit pencil sits in its top-right corner */
+.chip-open { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 10px 12px 9px; border: 0;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
+.chip-lg .chip-open .m { padding-right: 40px; }
+.chip.chip-lg:has(> .chip-open[aria-pressed="true"]) { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.next a.next-edit { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; margin: 0; z-index: 1; }
+.next a.next-edit svg { width: 16px; height: 16px; }
+.next:not(.later) { position: relative; }
+.next:not(.later) > a.next-edit { top: 12px; right: 12px; background: transparent; border-color: var(--window-ink); color: var(--window-ink); }
+.next:not(.later) .next-main { padding-right: 44px; }
+.chip.chip-lg .m { font-size: 13.5px; }
+.chip.chip-lg .m .r { gap: 6px; }
+.chip.chip-lg .sp { font-size: 13.5px; gap: 6px; }
+.chip.chip-lg .t { font: 800 expanded 22px/1.15 var(--display); letter-spacing: -.015em; }
+.chip-lg .chip-open > svg { display: block; width: 100%; height: 30px; }
+/* the workout's notes (what Garmin shows with it), up to three lines; the full text is in the tooltip and side panel */
+.chip.chip-lg .nt, .next-notes { font-size: 13.5px; line-height: 1.4; color: var(--muted); font-weight: 400;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.next-notes { margin: 8px 0 0; color: var(--ink); max-width: 70ch; }
+.day.win .chip-lg, .next .chip-lg { background: var(--surface); }
+.next.later .next-acts .btn.ghost { border-color: var(--ink); color: var(--ink); }
+.next.done { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--line); }
+.next.done h2 { font: 750 17px/1.2 var(--display); letter-spacing: 0; }
+.sub { color: var(--muted); max-width: 62ch; margin: 0; }
+.stats { display: flex; gap: 12px 28px; flex-wrap: wrap; margin: 0; }
+.stat { margin: 0; display: flex; flex-direction: column-reverse; }
+.stats { gap: 12px 0; }
+.stat { padding: 0 22px; border-left: 1px solid var(--line); }
+.stat:first-child { padding-left: 0; border-left: 0; }
+.stat dd { margin: 0 0 2px; font: 700 26px/1 var(--display); letter-spacing: -.01em; }
+.stat dt { font-size: 13px; color: var(--muted); }
+
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+details.pop { position: relative; }
+details.pop > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; }
+details.pop > summary::-webkit-details-marker { display: none; }
+details.pop[open] > summary { border-color: var(--ink); }
+.panel { margin-top: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; width: min(440px, calc(100vw - 32px)); display: grid; gap: 12px; position: absolute; right: 0; z-index: 5; box-shadow: var(--float); }
+@media (max-width: 700px) { .panel { position: static; width: auto; } }
+.panel h3 { margin: 0; font-size: 14px; }
+.panel p, .panel ol, .panel dl { margin: 0; font-size: 14px; }
+.panel ol { padding-left: 20px; display: grid; gap: 6px; }
+.panel dt { font-weight: 600; }
+.panel dd { margin: 0 0 8px; color: var(--muted); }
+.field { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; }
+select { padding: 6px 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); }
+

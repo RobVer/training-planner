@@ -1,0 +1,20 @@
+/* print: calendar on page 1, then every session's steps */
+@media print {
+  .today-strip { display: none !important; }
+  :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --line: #999; --window: #fff; --window-ink: #000; }
+  body { font-size: 11px; }
+  body.large .wrap { zoom: 1; }
+  .dow { position: static; box-shadow: none; }
+  .skip, .nav, .sheet, .foot, .next, .dash, #announce, .note, .dlg, .toast, body::before { display: none !important; }
+  .wk { margin-top: 6px; }
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .cal { gap: 2px; }
+  .dow { display: block; }
+  .day { min-height: 0; display: flex; }
+  .day.out, .day.empty-day { display: flex; }
+  .chip, .day, .print-session { break-inside: avoid; }
+  .chip > svg, .st, .wkdots { display: none; }
+  .print-only { display: block; break-before: page; }
+  .print-session { border-top: 1px solid #999; padding: 8px 0; }
+  .print-session h3 { margin: 0 0 4px; font-size: 13px; }
+}

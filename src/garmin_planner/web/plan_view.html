@@ -1,0 +1,85 @@
+<title>Training Block</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+/*@include view/css/base.css*/
+/*@include view/css/nav-about.css*/
+/*@include view/css/activities.css*/
+/*@include view/css/progress.css*/
+/*@include view/css/calendar.css*/
+/*@include view/css/dashboard.css*/
+/*@include view/css/builder.css*/
+/*@include view/css/panels.css*/
+/*@include view/css/print.css*/
+</style>
+<!--@include view/body.html-->
+<script id="plan-data" type="application/json">/*__PLAN_DATA__*/null</script>
+<script>
+(() => {
+  const PLAN = JSON.parse(document.getElementById("plan-data").textContent || "null");
+  const SPORTS = (PLAN && PLAN.sports) || {};
+  const HORIZON = (window.GP_LIVE && window.GP_LIVE.horizon) || 7;
+  const LIVE = !!window.GP_LIVE;
+  const LOC = navigator.language || "en";
+  // historyPending: the local app is still reading your Garmin history; weekly-load jump warnings wait for it.
+  const state = { selected: null, status: {}, progress: null, recorded: null, historyPending: LIVE };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/*@include view/basics.js*/
+/*@include view/steps.js*/
+/*@include view/about.js*/
+/*@include view/calendar.js*/
+/*@include view/load.js*/
+/*@include view/panel.js*/
+/*@include view/moving.js*/
+  $("toast-close").onclick = hideToast;
+  window.addEventListener("hashchange", () => route(true));
+  document.addEventListener("keydown", (e) => {  // Escape closes open pop-overs, then the drawer
+    if (e.key !== "Escape") return;
+    const open = document.querySelectorAll("details.pop[open]");
+    if (open.length) { open.forEach(d => { d.open = false; d.querySelector("summary").focus(); }); return; }
+    closeDrawer();
+  });
+  document.addEventListener("click", (e) => {  // a click outside the "more" menu closes it
+    const m = $("sheet-more");
+    if (m && m.open && !m.contains(e.target)) m.open = false;
+  });
+
+  // Preferences UI
+  $("pref-units").value = prefs.units; $("pref-week").value = String(prefs.week); $("pref-text").value = prefs.text;
+  for (const [id, key] of [["pref-units", "units"], ["pref-week", "week"], ["pref-text", "text"]]) {
+    $(id).addEventListener("change", (e) => { prefs[key] = key === "week" ? Number(e.target.value) : e.target.value; savePrefs(); render(); });
+  }
+  // A <select data-seg> shows as a row of buttons (one press instead of open-pick-close); the select stays the
+  // source of truth, so everything listening to its change event keeps working.
+  for (const sel of document.querySelectorAll("select[data-seg]")) {
+    const seg = document.createElement("div");
+    seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", sel.getAttribute("aria-labelledby"));
+    seg.innerHTML = [...sel.options].map(o => `<button type="button" data-v="${esc(o.value)}">${esc(o.text)}</button>`).join("");
+    const sync = () => seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === sel.value)));
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.dataset.v === sel.value) return;
+      sel.value = b.dataset.v; sync(); sel.dispatchEvent(new Event("change"));
+    });
+    sel.hidden = true; sel.after(seg); sync();
+  }
+
+  // Initial selection: hash, else the next upcoming workout, else the first.
+  if (PLAN) {
+    const h = editKey() || location.hash.slice(1), today = todayIn(PLAN.timezone);
+    state.selected = PLAN.sessions.some(s => s.key === h) ? h
+      : (PLAN.sessions.find(s => s.date >= today) || PLAN.sessions[0]).key;
+  }
+  render();
+  if (PLAN) route(false);
+
+  // Hook for the local web app, which adds live Garmin status, actions and the Activities tab.
+  window.GP_VIEW = { PLAN, state, render, select, prefs, showView, showToast, longDate, parse, sportIcon, sportLabel, sportColor, editKey,
+    stepText, dur, dist, isHard, blockedDay, get view() { return currentView; } };
+  if (window.GP_LIVE && typeof window.GP_LIVE.init === "function") window.GP_LIVE.init(window.GP_VIEW);
+})();
+</script>

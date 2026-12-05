@@ -1,0 +1,17 @@
+# Kept out of the Claude Desktop extension (.mcpb); added to mcpb's own defaults (.git, logs, ...)
+.git/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+tests/
+plans/
+.claude/
+extension/
+*.mcpb
+.gitignore
+.mcpbignore

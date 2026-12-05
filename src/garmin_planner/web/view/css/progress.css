@@ -1,0 +1,182 @@
+/* Progress tab. Fitness: one timeline, a row per lane (name | plot | readout) sharing one date axis, so the phase
+   strip, the today line and the selected-day line line up. Strength: three lifts side by side on their own axis.
+   Series colours were checked for colour-blind separation and 3:1 contrast on --surface in both themes:
+   fitness blue / fatigue orange; top set violet / estimated max orange. Form is drawn in ink. */
+:root { --fit: #2a78d6; --fat: #eb6834; --top: #6a4ad3; --max: #c2410c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fit: #3987e5; --fat: #d95926; --top: #9085e9; --max: #d95926; } }
+:root[data-theme="dark"] { --fit: #3987e5; --fat: #d95926; --top: #9085e9; --max: #d95926; }
+
+#view-progress.page { max-width: 1240px; }
+#view-progress h1 { margin-bottom: 14px; }
+
+/* the opening sentence carries the page */
+.pp-head { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; margin-bottom: 26px; }
+.pp-lede { margin: 0; max-width: 46ch; font: 600 expanded clamp(19px, 2.1vw, 26px)/1.32 var(--display); letter-spacing: -.01em;
+  color: var(--ink); text-wrap: pretty; font-variant-numeric: tabular-nums; }
+.pp-head .btn { flex: none; min-height: 34px; padding: 5px 14px; font-size: 13.5px; }
+
+/* the timeline */
+.tl { --name: 176px; --read: 224px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 14px 18px 8px; outline: none; }
+.tl:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
+.tl-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--read); column-gap: 20px; align-items: stretch; }
+.tl-plot { position: relative; min-width: 0; }
+.tl-name { min-width: 0; padding: 10px 0 12px; }
+.tl-name h3 { margin: 0; font: 800 expanded 17px/1.15 var(--display); letter-spacing: -.01em; }
+.tl-aside { margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.tl-key { margin: 6px 0 0; display: grid; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.tl-read { min-width: 0; padding: 10px 0 12px; font-size: 13px; line-height: 1.4; }
+
+/* phases: the plan's own weeks; the current one in ink */
+.tl-top .tl-name, .tl-top .tl-read { padding: 0; }
+.tl-phases { height: 30px; }
+.tl-ph { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 7px; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; background: var(--sunk); border-radius: 3px; font: 600 12px/1 var(--body); color: var(--muted); }
+.tl-ph.before { background: none; font-weight: 500; justify-content: flex-end; padding-right: 10px; }
+.tl-ph .ph-l { overflow: hidden; text-overflow: ellipsis; }
+.tl-ph .ph-n { display: none; }
+.tl-ph.now { background: var(--window); color: var(--window-ink); box-shadow: inset 0 -2px 0 var(--window-ink); }  /* the planner's "this week" colours */
+.tl-date { display: flex; flex-direction: column; justify-content: center; }
+.tl-date b { font: 700 expanded 14px/1.2 var(--display); }
+.tl-date span { font-size: 12px; color: var(--muted); }
+
+/* lanes */
+.lane { border-top: 1px solid var(--line); }
+.lane .tl-plot { height: 96px; margin: 10px 0; }
+.lane.wide .tl-plot { height: 170px; }
+.lane[data-lane="form"] .tl-plot { height: 116px; }
+.tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tl-grid { stroke: var(--line); stroke-width: 1; }
+.tl-zero { stroke: var(--muted); stroke-width: 1; }
+.tl-zone { fill: color-mix(in srgb, var(--muted) 11%, transparent); }
+.tl-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tl-line.ahead { stroke-dasharray: 5 4; }
+.tl-line.fit { stroke: var(--fit); } .tl-line.fat { stroke: var(--fat); } .tl-line.form { stroke: var(--ink); }
+.tl-line.top { stroke: var(--top); } .tl-line.max { stroke: var(--max); }
+.tl-tick { position: absolute; left: 0; transform: translateY(-100%); padding-bottom: 1px; font: 500 semi-condensed 10.5px/1 var(--mono);
+  color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.tl-zl { position: absolute; right: 4px; transform: translateY(-50%); font: 600 11px/1 var(--body); color: var(--muted); pointer-events: none; }
+.tl-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 2px solid; background: var(--surface); }
+.tl-dot.max { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-color: var(--max); }
+.tl-dot.top { border-color: var(--top); }
+.tl-dot.top.logged { background: var(--top); } .tl-dot.max.logged { background: var(--max); }
+.tl-empty { display: flex; align-items: center; }
+.tl-empty p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 60ch; }
+.tl-empty .btn { margin-left: 8px; min-height: 30px; padding: 3px 10px; font-size: 13px; }
+
+/* today, and the selected day: one line each through every lane */
+.tl-now, .tl-cur { position: absolute; top: -10px; bottom: -10px; width: 0; pointer-events: none; }
+.tl-now { border-left: 1.5px dotted var(--ink); }
+.tl-cur { border-left: 1.5px solid var(--focus); }
+.tl-top .tl-now, .tl-top .tl-cur, .tl-axis .tl-now, .tl-axis .tl-cur { top: 0; bottom: 0; }
+
+/* the goal (plan.goal): a solid ink line through the lanes and a flag with its name above the phase strip */
+.tl-goal { position: absolute; top: -10px; bottom: -10px; width: 0; border-left: 2px solid var(--ink); pointer-events: none; }
+.ps-plot .tl-goal, .tl-top .tl-goal, .tl-axis .tl-goal { top: 0; bottom: 0; }
+.tl-goal-flag { position: absolute; bottom: calc(100% + 4px); transform: translateX(-100%); padding: 2px 6px; border-radius: 3px 3px 0 3px;
+  background: var(--ink); color: var(--bg); font: 700 11px/1.2 var(--body); white-space: nowrap; pointer-events: none; }
+.tl-top { margin-top: 18px; }
+
+/* readouts */
+.rd-v { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.rd-v b { font: 650 semi-condensed 20px/1.2 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.rd-v.small { margin-top: 2px; font-size: 12.5px; color: var(--ink); white-space: normal; }
+.rd-s { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+i.k { display: inline-block; flex: none; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; transform: translateY(-3px); }
+.tl-key i.k, .rd-s i.k { transform: none; }
+i.k.fit { background: var(--fit); } i.k.fat { background: var(--fat); } i.k.top { background: var(--top); } i.k.max { background: var(--max); }
+
+/* months, once, under the last lane */
+.tl-axis { border-top: 1px solid var(--line); }
+.tl-axis .tl-plot { height: 22px; }
+.tl-axis span { position: absolute; top: 5px; padding-left: 4px; border-left: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+
+/* section headings */
+.pp-h { margin: 0 0 10px; font: 800 expanded 22px/1.1 var(--display); letter-spacing: -.01em; }
+.pp-hrow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-bottom: 10px; }
+.pp-hrow .pp-h { margin: 0; }
+.pp-hrow .tl-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
+i.k.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); background: none; vertical-align: -1px; transform: none; }
+
+/* strength: three lifts side by side, sharing one date axis (gym sessions only) */
+.ps { margin-top: 34px; }
+/* rows of three: each card draws the rule on its right and below; the box clips the ones on the outer edge, so the
+   rules stay right however many lifts there are, and an empty spot in the last row stays blank */
+.ps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; overflow: hidden; }
+.ps-lift { min-width: 0; padding: 16px 18px 14px; display: flex; flex-direction: column; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+.ps-lift h3 { margin: 0; font: 800 expanded 17px/1.15 var(--display); letter-spacing: -.01em; }
+.ps-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.ps-big { margin: 12px 0 0; }
+.ps-big b { font: 650 semi-condensed 26px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.ps-cap { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.ps-plot { position: relative; height: 140px; margin-top: 14px; outline: none; border-radius: 3px; cursor: crosshair; }
+.ps-plot:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
+.ps-plot .tl-now, .ps-plot .tl-cur { top: 0; bottom: 0; }
+.ps-axis { display: flex; justify-content: space-between; margin: 4px 0 0 40px; font-size: 11.5px; color: var(--muted); }
+/* the kg labels sit in a gutter left of the plot, clear of the first session's dots */
+.ps-plot { margin-left: 40px; }
+.ps-plot .tl-tick { left: -8px; transform: translate(-100%, -50%); padding: 0; }
+.ps-read { margin: 10px 0 0; min-height: 3.2em; font-size: 13px; line-height: 1.45; }
+.ps-read-m { display: block; color: var(--muted); }
+.ps-none { margin: 10px 0 0; color: var(--muted); font-size: 13.5px; }
+.tl-dot.on { transform: scale(1.45); }
+/* Choose lifts: a text button beside the title, its list in the same popover as the "i" */
+.ps-choose { margin-left: 8px; font-size: 14px; }
+.ps-pick { width: min(440px, calc(100vw - 32px)); }
+.ps-pick-h { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
+.ps-pick-list { list-style: none; margin: 0; padding: 0; max-height: min(52vh, 420px); overflow: auto; }
+.ps-pick-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 4px;
+  border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.ps-pick-list input { width: 17px; height: 17px; margin: 0; accent-color: var(--ink); }
+.ps-pick-list input:disabled + span { color: var(--muted); }
+.ps-pick-list .fine { font-size: 12.5px; white-space: nowrap; }
+.ps-pick-reset { margin: 10px 0 0; }
+/* the selected session's numbers: estimated max above its dot, top set below; kept inside the plot at the edges */
+.ps-val { position: absolute; z-index: 1; display: block; width: max-content; padding: 0 4px; border-radius: 3px; background: var(--surface); pointer-events: none;
+  white-space: nowrap; font: 650 12.5px/1.25 var(--body); font-variant-numeric: tabular-nums; color: var(--ink); --tx: -50%; }
+.ps-val[data-side="start"] { --tx: -6px; } .ps-val[data-side="end"] { --tx: calc(-100% + 6px); }
+.ps-val[data-v="above"] { transform: translate(var(--tx), calc(-100% - 7px)); }
+.ps-val[data-v="below"] { transform: translate(var(--tx), 7px); }
+/* the numbers stay in ink; a short line in the series colour says which line they belong to */
+.ps-val::before { content: ""; display: inline-block; width: 8px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: 3px; }
+.ps-val.max::before { background: var(--max); } .ps-val.top::before { background: var(--top); }
+
+/* "i": the explanation of a section, opened beside its title; tables under each section */
+.pp-ht { position: relative; display: flex; align-items: center; gap: 10px; }
+.pp-i { flex: none; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--muted); background: none; color: var(--muted); font: italic 700 14px/1 Georgia, "Times New Roman", serif; }
+.pp-i:hover, .pp-i[aria-expanded="true"] { border-color: var(--ink); color: var(--ink); background: var(--sunk); }
+/* floats over the page, anchored under the title, so nothing below moves */
+.pp-info { position: absolute; z-index: 30; top: calc(100% + 10px); left: 0; width: min(580px, calc(100vw - 32px));
+  padding: 14px 40px 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--float); }
+.pp-info[hidden] { display: none; }
+.pp-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 4px; background: none;
+  color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.pp-x:hover { color: var(--ink); background: var(--sunk); }
+.pp-info p { margin: 0; font-size: 14px; line-height: 1.55; }
+.pp-info p + p { margin-top: 8px; }
+.pp-table { margin-top: 10px; }
+.pp-table > summary { cursor: pointer; width: fit-content; font-size: 13px; color: var(--muted); }
+.pp-table table { margin-top: 8px; width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pp-table th, .pp-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.pp-table th { color: var(--muted); font-weight: 600; }
+
+/* narrow: name above the plot, readout below it */
+@media (max-width: 820px) {
+  .pp-head { flex-direction: column; gap: 12px; }
+  .tl { padding: 10px 12px 6px; }
+  .tl-row { grid-template-columns: minmax(0, 1fr); }
+  .tl-top .tl-name, .tl-axis .tl-name, .tl-axis .tl-read { display: none; }
+  .tl-top { display: flex; flex-direction: column-reverse; }
+  .tl-top .tl-read { padding-bottom: 8px; }
+  .tl-name { padding-bottom: 0; }
+  .tl-name .tl-key { display: flex; gap: 12px; }
+  .tl-read { padding-top: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; }
+  .tl-read .rd-s { flex-basis: 100%; }
+  /* too narrow for the labels: week numbers (the readout above names the selected week) */
+  .tl-ph { justify-content: center; padding: 0; }
+  .tl-ph .ph-l { display: none; }
+  .tl-ph .ph-n { display: inline; font: 700 12px/1 var(--mono); font-variant-numeric: tabular-nums; }
+  .ps-grid { grid-template-columns: minmax(0, 1fr); }
+}

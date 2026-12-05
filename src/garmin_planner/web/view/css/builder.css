@@ -1,0 +1,193 @@
+/* ---- workout builder (edit page): shape on top, steps list + selected step below ---- */
+.wb { display: grid; gap: 14px; }
+.wb-top { position: sticky; top: var(--nav-h, 57px); z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.wb-top .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.wb-top .back:hover { color: var(--ink); }
+.wb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wb-acts .msg { margin: 0; }
+.wb-acts a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.wb-when { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; color: var(--muted); }
+.wb-when .sheet-sport { font-weight: 700; }
+.wb-title input { width: 100%; font: 800 expanded clamp(28px, 3.6vw, 44px)/1.05 var(--display); letter-spacing: -.02em; color: var(--ink);
+  background: transparent; border: 0; border-bottom: 2px dashed transparent; padding: 2px 0 4px; margin: 0; }
+.wb-title input:hover { border-bottom-color: var(--line); }
+.wb-title input:focus { outline: none; border-bottom-color: var(--focus); }
+.wb-title input.changed { border-bottom-color: var(--warn); border-bottom-style: solid; }
+.wb-totals { margin: -6px 0 0; display: flex; flex-wrap: wrap; font-size: 15px; color: var(--muted); }
+.wb-totals span + span { border-left: 1px solid var(--line); margin-left: 12px; padding-left: 12px; }
+.wb-totals span:first-child { color: var(--ink); font-weight: 600; }
+
+.wb-graph-card { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--ink); border-radius: 0 0 4px 4px; padding: 30px 16px 8px; }
+.wb-graph { position: relative; height: 210px; border-bottom: 1px solid var(--ink); outline-offset: 6px; }
+.wb-grid { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(4, 1fr); pointer-events: none; }
+.wb-grid i { border-top: 1px dashed var(--line); }
+/* each step is a full-height clickable column; the coloured bar inside it shows the effort */
+.wb-blk { position: absolute; top: 0; bottom: 0; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; min-width: 2px; }
+/* the bar: solid up to the minimum effort (i.b); the target range above it is lighter with a line at the maximum (i.r) */
+.wb-blk { --bar: var(--c); }
+.wb-blk.easy { --bar: color-mix(in srgb, var(--c) 55%, var(--surface)); }
+.wb-blk.soft { --bar: color-mix(in srgb, var(--c) 28%, var(--surface)); }
+.wb-blk i { position: absolute; left: 0; right: 0; box-shadow: inset -1px 0 0 var(--surface); }
+.wb-blk i.b { bottom: 0; background: var(--bar); }
+.wb-blk i.b:last-child { border-radius: 2px 2px 0 0; }
+.wb-blk i.r { background: color-mix(in srgb, var(--bar) 38%, var(--surface)); border-top: 2px solid var(--bar); border-radius: 2px 2px 0 0; }
+.wb-blk:hover { background: color-mix(in srgb, var(--sunk) 60%, transparent); }
+.wb-blk:hover i { filter: brightness(1.12) saturate(1.1); }
+/* selection: the chosen step or block keeps full colour on a shaded column with a bar under the axis;
+   everything else fades */
+.wb-sel { position: absolute; top: 0; bottom: -5px; background: var(--sunk); border-bottom: 4px solid var(--ink); pointer-events: none; }
+.wb-graph:has(.wb-blk.on) .wb-blk:not(.on) { opacity: .45; }
+/* Repeat block: a bracket over its steps (line on top, short ticks down at both ends) and its "N×" label.
+   No fill behind the bars, so bars inside a repeat show exactly the same colours as everywhere else. */
+.wb-band { position: absolute; top: -26px; bottom: 0; margin: 0; padding: 0; border: 0; cursor: pointer; background: transparent; }
+.wb-band::before { content: ""; position: absolute; left: 0; right: 0; top: 16px; height: 8px;
+  border: 2px solid var(--window-ink); border-bottom: 0; border-radius: 3px 3px 0 0; }
+.wb-band span { position: absolute; top: 0; left: 4px; max-width: calc(100% - 8px); padding: 0 4px; font: 800 13px/14px var(--display); color: var(--window-ink);
+  background: var(--surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb-band:hover span, .wb-band.on span { max-width: none; z-index: 3; }  /* a narrow block shows its full label on hover */
+.wb-band:hover::before { border-width: 3px; border-bottom: 0; }
+.wb-band.on::before { border-color: var(--ink); border-width: 3px; border-bottom: 0; }
+.wb-band.on span { color: var(--ink); }
+/* drag to reorder: grab cursor, the dragged unit faded, a drop line where it will land */
+.wb-blk, .wb-band, .wb-row button { cursor: grab; }
+.wb-graph.dragging .wb-blk { pointer-events: auto; }
+.wb-drop { position: absolute; top: -26px; bottom: -6px; width: 3px; margin-left: -1.5px; background: var(--focus); border-radius: 2px; z-index: 5; pointer-events: none; }
+.wb-row.drag-src { opacity: .45; }
+.wb-row.drop-before { box-shadow: 0 -3px 0 var(--focus); }
+.wb-row.drop-after { box-shadow: 0 3px 0 var(--focus); }
+.wb-axis { position: relative; height: 22px; margin-top: 4px; }
+.wb-axis span { position: absolute; transform: translateX(-50%); font: 500 semi-condensed 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.wb-axis span:first-child { transform: none; }
+.wb-err { margin: 6px 0 0; }
+/* add-step bar under the graph: each preset carries a small block in its shape and shade */
+.wb-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wb-add-h { font-size: 13.5px; font-weight: 700; margin-right: 4px; }
+.wb-add-h span { font-weight: 500; color: var(--muted); }
+.wb-add-b { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 12px 5px 9px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--surface); color: var(--ink); font: 600 13.5px/1 var(--body); cursor: pointer; }
+.wb-add-b:hover { border-color: var(--ink); }
+.wb-add-b:disabled { opacity: .5; cursor: wait; }
+.wb-add-b i { width: 14px; display: block; align-self: flex-end; margin-bottom: 2px; border-radius: 1px 1px 0 0; background: var(--c); }
+.wb-add-b.k-warmup i, .wb-add-b.k-cooldown i { height: 10px; background: color-mix(in srgb, var(--c) 55%, var(--surface)); }
+.wb-add-b.k-interval i { height: 16px; }
+.wb-add-b.k-recovery i, .wb-add-b.k-rest i { height: 6px; background: color-mix(in srgb, var(--c) 35%, var(--surface)); }
+.wb-add-b.k-repeat i { height: 16px; width: 16px; background: linear-gradient(90deg, var(--c) 0 30%, transparent 30% 45%, color-mix(in srgb, var(--c) 35%, var(--surface)) 45% 55%, transparent 55% 70%, var(--c) 70%);
+  border-top: 2px solid var(--window-ink); }
+/* a repeat block's steps, as sections of the block's panel */
+.wb-sub { display: grid; gap: 6px; padding: 8px 0 8px 12px; border-left: 2px solid var(--window-ink); }
+.wb-sub + .wb-sub { border-top: 1px solid var(--line); }
+.wb-sub-head { display: flex; align-items: center; gap: 8px; }
+.wb-sub-head h4 { margin: 0; font: 750 15px/1.2 var(--display); }
+.wb-sub-head .wb-del { padding: 3px 6px; }
+.wb-sub-head .wb-sw { width: 6px; height: 18px; border-radius: 2px; background: var(--c); }
+.wb-sub-head .wb-sw.k-warmup, .wb-sub-head .wb-sw.k-cooldown { background: color-mix(in srgb, var(--c) 55%, var(--surface)); }
+.wb-sub-head .wb-sw.k-recovery, .wb-sub-head .wb-sw.k-rest { background: color-mix(in srgb, var(--c) 28%, var(--surface)); }
+.wb-add-in { margin: 0; padding-top: 10px; }
+.wb-del { margin-left: auto; border: 1px solid transparent; background: transparent; color: var(--bad); font: 600 13px/1 var(--body); padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.wb-del:hover { border-color: var(--bad); }
+.wb-del:disabled { opacity: .5; cursor: wait; }
+
+.wb-cols { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 14px; align-items: start; }
+@media (max-width: 860px) { .wb-cols { grid-template-columns: minmax(0, 1fr); } .wb-insp { order: -1; } }
+.wb-list-card, .wb-insp { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--ink); border-radius: 0 0 4px 4px; padding: 14px 16px 16px; }
+.wb-list-card h2 { margin: 0 0 10px; font: 750 17px/1.2 var(--display); }
+.wb .wb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.wb-row { margin-left: calc(var(--d) * 22px); }
+.wb-row:not([style*="--d:0"]) { border-left: 2px solid var(--window-ink); padding-left: 6px; margin-left: calc(var(--d) * 22px - 14px); }
+.wb-row button { width: 100%; display: grid; grid-template-columns: 34px 6px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left;
+  border: 1px solid transparent; border-radius: 3px; background: transparent; padding: 7px 8px; cursor: pointer; color: var(--ink); }
+.wb-row button:hover { background: var(--sunk); }
+.wb-row.on button { background: var(--window); border-color: var(--window-ink); }
+.wb-num { font: 600 semi-condensed 12.5px/1 var(--mono); color: var(--muted); }
+.wb-sw { align-self: stretch; border-radius: 2px; background: var(--c); }
+.wb-row.k-warmup .wb-sw, .wb-row.k-cooldown .wb-sw { background: color-mix(in srgb, var(--c) 55%, var(--surface)); }
+.wb-row.k-recovery .wb-sw, .wb-row.k-rest .wb-sw { background: color-mix(in srgb, var(--c) 28%, var(--surface)); }
+.wb-row.k-repeat .wb-sw { background: var(--window-ink); }
+.wb-row-t { display: grid; gap: 1px; min-width: 0; }
+.wb-row-t b { font-weight: 700; font-size: 14.5px; }
+.wb-row-t span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.wb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+
+.wb-insp { position: sticky; top: calc(var(--nav-h, 57px) + 64px); display: grid; gap: 12px; }
+.wb-pane { display: grid; gap: 8px; }
+.wb-pane > .fine { display: none; }  /* "the steps below run this many times": the layout already says it */
+.wb-pane-head { display: flex; align-items: baseline; gap: 10px; }
+.wb-pane-head .wb-num { font-size: 14px; }
+.wb-pane-head h3 { margin: 0; font: 800 expanded 21px/1.1 var(--display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.wb-field, .wb-notes { display: grid; gap: 3px; }
+/* a step's values sit on one row: length, then the target range; they wrap only when the panel is narrow */
+.wb .wb-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.wb-fields > .wb-field { flex: 0 1 auto; }
+.wb-fields > .wb-end { flex: 0 0 168px; }
+/* A step with a target: Length on the left, Target on the right, both starting at the top. */
+.wb .wb-fields:has(> .wb-target) { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: start; gap: 10px 16px; }
+.wb .wb-fields:has(> .wb-target) > :not(.wb-end):not(.wb-target) { grid-column: 1 / -1; }
+/* target picker: how it's set (dropdown) and its value on one line when they fit; what the watch gets below */
+.wb-tgt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.wb-tgt-row > select { flex: 0 1 auto; width: auto; max-width: 100%; font: 600 14px/1 var(--body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 4px; min-height: 38px; padding: 0 6px; cursor: pointer; }
+.wb-tgt-row > select:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+.wb-tgt-val { flex: 1 1 170px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wb-tgt-val > .wb-zone-sel { font: 600 14px/1 var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+  min-height: 38px; padding: 0 6px; cursor: pointer; max-width: 100%; }
+.wb-tgt-val > .wb-zone-sel:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+.wb-target.changed .wb-zone-sel { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.wb-tgt-val .wb-range-in { flex: 0 1 auto; grid-template-columns: minmax(56px, 84px) auto minmax(56px, 84px); }
+.wb-tgt-val input { font: 600 semi-condensed 16px/1.3 var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 4px; padding: 6px 9px; min-height: 38px; width: 100%; }
+.wb-tgt-val input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.wb-tgt-val > select { font: 600 14px/1 var(--body); min-height: 38px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); }
+.wb-unit-t { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.wb-equiv { margin: 2px 0 0; font-size: 13px; color: var(--muted); min-height: 1em; }
+.wb-equiv:empty { display: none; }
+.wb-tgt-need { color: var(--focus); font-weight: 600; }
+.wb-target.changed .wb-tgt-row > select, .wb-target.changed .wb-tgt-val input { box-shadow: 0 0 0 1px var(--warn); border-color: var(--warn); }
+.wb-fields > label.wb-field { flex: 0 0 120px; }  /* counts: times, sets, reps, kg, zone */
+/* Load of an exercise: dropdown (kg / RPE / none), then a kg box or RPE quick buttons 6-10 + a box */
+.wb-fields > .wb-load { flex: 1 1 100%; order: 9; }  /* its own row, after sets / reps / rest */
+.wb-load-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.wb-load-row > select { font: 600 14px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+  min-height: 38px; padding: 0 6px; cursor: pointer; }
+.wb-load-row > select:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+.wb-load-kg, .wb-load-rpe { display: inline-flex; align-items: center; gap: 6px; }
+.wb-load-kg[hidden], .wb-load-rpe[hidden] { display: none; }
+.wb .wb-load-row input { font: 600 semi-condensed 16px/1.3 var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 4px; padding: 6px 9px; min-height: 38px; width: 84px; }
+.wb-load-row input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.wb-load.changed .wb-load-row > select, .wb-load.changed .wb-load-row input { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.wb-rpe-quick { display: flex; gap: 3px; }
+.wb-rpe-quick button { min-width: 34px; min-height: 38px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink);
+  font: 700 semi-condensed 15px/1 var(--mono); cursor: pointer; }
+.wb-rpe-quick button:hover { border-color: var(--ink); }
+.wb-rpe-quick button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.wb-k small { font-weight: 500; color: var(--muted); }
+.wb-range-in { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 6px; align-items: center; }
+.wb-to { font-size: 15px; color: var(--muted); }
+/* number + unit (time or distance) */
+.wb-unit { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.wb-unit input { border-radius: 4px 0 0 4px; }
+.wb-unit select { font: 600 15px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-left: 0;
+  border-radius: 0 4px 4px 0; padding: 0 8px; min-height: 38px; cursor: pointer; }
+.wb-unit select:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+.wb-unit input::-webkit-inner-spin-button { opacity: .6; }
+.wb-k { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.wb-field input, .wb-notes textarea { font: 600 semi-condensed 16px/1.3 var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 4px; padding: 6px 9px; min-height: 38px; width: 100%; }
+.wb-notes textarea { font: 400 14.5px/1.45 var(--body); min-height: 60px; resize: vertical; }
+.wb-field input:focus, .wb-notes textarea:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.wb-field input.changed, .wb-notes textarea.changed { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.wb-hint { font-size: 12.5px; color: var(--muted); }
+/* workout notes under the title: edited in place like the title, growing with the text */
+.wb .wb-notes { margin-top: -4px; max-width: 80ch; }
+.wb .wb-notes textarea { font: 400 16px/1.45 var(--body); color: var(--ink); background: transparent; border: 0; border-bottom: 2px dashed var(--line);
+  border-radius: 0; padding: 2px 0 4px; min-height: 0; resize: none; field-sizing: content; overflow: hidden; }
+.wb .wb-notes textarea::placeholder { color: var(--muted); }
+.wb .wb-notes textarea:hover { border-bottom-color: var(--muted); }
+.wb .wb-notes textarea:focus { outline: none; border-bottom-color: var(--focus); box-shadow: none; }
+.wb .wb-notes textarea.changed { border-bottom: 2px solid var(--warn); box-shadow: none; }
+.wb-foot { margin: 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.sheet-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-acts button { border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 4px; padding: 6px 14px; font-weight: 600; cursor: pointer; min-height: 38px; }
+.skipbox { display: grid; gap: 4px; border-radius: 4px; padding: 10px 12px; background: var(--sunk); border-left: 4px solid var(--muted); font-size: 14px; }
+.skipbox p { margin: 0; }
