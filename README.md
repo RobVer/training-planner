@@ -31,8 +31,12 @@ natural language from **Claude Code** or **Claude Desktop** through an MCP serve
 
 ## Install as a Claude Desktop extension (one click)
 
-1. Download `training-planner-<version>.mcpb` and double-click it (or drag it onto Claude Desktop, or use
-   Settings > Extensions > Install extension). Claude Desktop shows **Training Planner (for Garmin Connect)**.
+1. Download `training-planner-<version>.mcpb` from the
+   [latest release](https://github.com/RobVer/training-planner/releases/latest). In Claude Desktop open
+   **Settings > Extensions > Advanced settings > Install Extension...** and choose the file (dragging it onto
+   the Extensions page works too). Double-clicking the file only works if your system links `.mcpb` files to
+   Claude; on Windows it usually asks which program to use. Claude Desktop shows
+   **Training Planner (for Garmin Connect)**.
 2. Choose a folder for your plans (default: Documents/Training plans) and how many days ahead go to Garmin
    (default 7), then Install. No Python, uv or terminal needed: Claude Desktop's uv runtime downloads Python
    and the locked dependencies into the extension's own environment on first start.
