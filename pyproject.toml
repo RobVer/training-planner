@@ -1,6 +1,6 @@
 [project]
 name = "garmin-planner"
-version = "0.1.0"
+version = "0.2.0"
 description = "Design structured training plans and schedule them on Garmin Connect via MCP"
 readme = "README.md"
 authors = [

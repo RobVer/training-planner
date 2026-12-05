@@ -1,10 +1,32 @@
     // ---------------------------------------------------------------- plans list + live reload
     // Reload when the plan file changes (e.g. Claude edited it); switch when Claude shows another plan.
     let lastPlans = "", pollFails = 0;
+    // A newer release of the extension (checked against GitHub once a day): a bar at the top, until dismissed.
+    function showUpdate(u) {
+      if (!u || document.getElementById("gp-update") || sessionStorage.getItem("gp-update-hide") === u.latest) return;
+      const bar = document.createElement("div");
+      bar.id = "gp-update"; bar.setAttribute("role", "status");
+      bar.innerHTML = `<span><b>Training Planner ${esc(u.latest)} is available</b> (you have ${esc(u.current)}). Download it and install it over this one:
+        Settings → Desktop app → Extensions → Advanced settings → Install Extension. Your settings and plans are kept.</span>
+        <a href="${esc(u.download || u.page)}" target="_blank" rel="noopener">Download ${esc(u.latest)}</a>
+        <a href="${esc(u.page)}" target="_blank" rel="noopener">What's new</a>
+        <button type="button" aria-label="Hide this notice">×</button>`;
+      bar.querySelector("button").onclick = () => { sessionStorage.setItem("gp-update-hide", u.latest); bar.remove(); };
+      document.body.prepend(bar);
+    }
+    // "#connect" (Claude opened the planner to sign in): the Connect Garmin window, unless already signed in.
+    let statusKnown = false, pendingConnect = location.hash === "#connect";
+    function openConnect() {
+      if (location.hash === "#connect") history.replaceState(null, "", location.pathname + location.search + "#plan");
+      if (!statusKnown) { pendingConnect = true; return; }
+      pendingConnect = false;
+      if (!signedIn && !(dlg && dlg.open)) connectHelp();
+    }
     async function poll() {
       try {
         const r = await api("/api/poll?viewing=" + encodeURIComponent(cfg.plan));
-        if (r.navigate) { location.href = "/?plan=" + encodeURIComponent(r.navigate); return; }
+        if (r.navigate) { location.href = "/?plan=" + encodeURIComponent(r.navigate) + (r.connect || pendingConnect ? "#connect" : ""); return; }
+        if (r.connect) openConnect();  // Claude asked for the sign-in (check_garmin_connection)
         // The app restarted into a newer version: reload so this page matches it.
         if (r.version && cfg.version && r.version !== cfg.version && !(dlg && dlg.open)) { location.reload(); return; }
         const others = r.plans.filter(p => p.file !== cfg.plan);
@@ -28,6 +50,9 @@
     api("/api/status").then(s => {
       if (s.code_updated) setNote("This planner was updated after it started. Restart Claude Desktop or Claude Code (or rerun garmin-planner ui) to use the new version.");
       signedIn = s.signed_in;
+      statusKnown = true;
+      showUpdate(s.update);
+      if (pendingConnect) openConnect();
       if (signedIn) { check(); loadProgress(); loadOverview(false); }
       else { setPill("bad", "Garmin: not connected"); view.state.historyPending = false; view.render(); }
       if (view.view === "activities") loadActivities();

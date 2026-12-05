@@ -276,3 +276,35 @@ def test_one_leg_lift_or_some_accessories_is_not_a_leg_day():
     r = plan_of(EASY.format(d="2026-12-07"), SQUAT.format(d="2026-12-08"), HARD.format(d="2026-12-09"))
     assert lc.heavy_leg_sessions(r.plan) == {"2026-12-08-strength"}
     assert lc.leg_weight("Leg Press") == 1 and lc.leg_weight("Leg Extensions") == 0.5 and lc.leg_weight("Barbell Bench Press") == 0
+
+
+def test_check_garmin_connection(srv, monkeypatch):
+    shown = []
+    monkeypatch.setattr(srv, "_show_in_app", lambda plan, **kw: shown.append(kw) or "Opened the planner in the browser.")
+    monkeypatch.setattr("garmin_planner.tokens.TokenStore.load", lambda self: "{}")
+    assert srv.check_garmin_connection().startswith("Signed in to Garmin Connect") and not shown
+    monkeypatch.setattr("garmin_planner.tokens.TokenStore.load", lambda self: None)
+    assert srv.check_garmin_connection(open_signin=False) == "Not signed in to Garmin Connect."
+    out = srv.check_garmin_connection()
+    assert out.startswith("Not signed in") and "sign in there" in out and shown == [{"connect": True}]
+
+
+def test_planner_opens_the_connect_window(tmp_path):
+    from garmin_planner.config import Settings
+    from garmin_planner.webapp.app import PlannerApp
+
+    app = PlannerApp(Settings(home=tmp_path, plans_dir=tmp_path, horizon_days=7, token_backend="file"), lambda: None)
+    app.open_tabs = lambda: ["a.yaml"]  # a planner tab is open: it gets the window on its next check-in
+    assert "Connect Garmin" in app.show(None, connect=True)
+    assert app.api_poll("a.yaml")["connect"] is True and app.api_poll("a.yaml")["connect"] is False
+
+
+def test_new_user_without_plans_gets_the_welcome_page_with_sign_in(tmp_path):
+    from garmin_planner.config import Settings
+    from garmin_planner.webapp.app import PlannerApp
+    from garmin_planner.webapp.handler import plan_page
+
+    app = PlannerApp(Settings(home=tmp_path, plans_dir=tmp_path / "plans", horizon_days=7, token_backend="file"), lambda: None)
+    page = plan_page(app, None).decode("utf-8")
+    assert "Connect Garmin" in page and 'id="wl-email"' in page and "/api/signin_mfa" in page
+    assert str(tmp_path / "plans") in page

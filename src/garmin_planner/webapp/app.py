@@ -53,6 +53,9 @@ class PlannerApp(GarminApi, EditApi):
         self._lock = threading.Lock()
         self.last_seen: dict[str, float] = {}  # plan file -> last poll time from an open tab
         self.pending_nav: str | None = None  # plan an open tab should switch to
+        self.pending_connect = False  # an open tab should open the Connect Garmin window
+        self.update_info: dict | None = None  # a newer extension release (updates.check), filled in the background
+        self._update_checked = 0.0
         self.last_request = time.monotonic()
         self._undo: dict[str, tuple[Path, str, str]] = {}  # token -> (file, text before, text after)
         self._thresholds: tuple[float, dict] | None = None  # (read at, values) from Garmin
@@ -66,13 +69,18 @@ class PlannerApp(GarminApi, EditApi):
         now = time.monotonic()
         return [f for f, t in self.last_seen.items() if now - t < self.OPEN_TAB_WINDOW_S]
 
-    def show(self, plan_file: str | None, *, browser: bool = True) -> str:
-        """Show a plan: reuse an open planner tab if there is one, else open the browser.
-        Returns a short human-readable description of what happened."""
+    def show(self, plan_file: str | None, *, browser: bool = True, connect: bool = False) -> str:
+        """Show a plan: reuse an open planner tab if there is one, else open the browser. connect: open the Connect
+        Garmin window on it (sign-in). Returns a short human-readable description of what happened."""
         if plan_file:
             self.resolve(plan_file)  # only files from the plans directory
-        url = self.url_for(plan_file)
+        url = self.url_for(plan_file) + ("#connect" if connect else "")
         tabs = self.open_tabs()
+        if tabs and connect:
+            self.pending_connect = True
+            if plan_file and plan_file not in tabs:
+                self.pending_nav = plan_file
+            return f"The open planner tab shows the Connect Garmin window ({url})."
         if tabs:
             if plan_file and plan_file not in tabs:
                 self.pending_nav = plan_file
@@ -191,9 +199,22 @@ class PlannerApp(GarminApi, EditApi):
     def api_health(self) -> dict:
         return {"app": "garmin-planner", "version": CODE_VERSION, "pid": os.getpid(), "port": self.port}
 
+    def _refresh_update(self) -> None:
+        """Look for a newer release in the background (at most hourly here; updates.check itself caches a day)."""
+        if time.monotonic() - self._update_checked < 3600 and self._update_checked:
+            return
+        self._update_checked = time.monotonic()
+
+        def run() -> None:
+            from ..updates import check
+
+            self.update_info = check(self.settings)
+        threading.Thread(target=run, daemon=True).start()
+
     def api_status(self) -> dict:
         signed_in = TokenStore(self.settings).load() is not None
-        return {"signed_in": signed_in, "horizon": self.settings.horizon_days, "code_updated": self.code_updated(),
+        self._refresh_update()
+        return {"signed_in": signed_in, "update": self.update_info, "horizon": self.settings.horizon_days, "code_updated": self.code_updated(),
                 "version": CODE_VERSION, "plans_dir": str(self.settings.plans_dir),
                 "hint": None if signed_in else "Connect Garmin in Settings, or run `garmin-planner login` in a terminal."}
 
@@ -229,10 +250,15 @@ class PlannerApp(GarminApi, EditApi):
         if viewing:
             self.last_seen[viewing] = time.monotonic()
         nav, self.pending_nav = self.pending_nav, None
-        return {"plans": self.plans_listing(), "navigate": None if nav == viewing else nav, "version": CODE_VERSION}
+        connect = self.pending_connect and (nav is None or nav == viewing)  # else after switching, via its #connect
+        if connect:
+            self.pending_connect = False
+        return {"plans": self.plans_listing(), "navigate": None if nav == viewing else nav, "connect": connect,
+                "version": CODE_VERSION}
 
     def api_show(self, body: dict) -> dict:
-        message = self.show(body.get("plan") or None, browser=bool(body.get("browser", True)))
+        message = self.show(body.get("plan") or None, browser=bool(body.get("browser", True)),
+                            connect=bool(body.get("connect")))
         return {"message": message}
 
     def api_shutdown(self, body: dict) -> dict:

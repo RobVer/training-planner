@@ -142,11 +142,11 @@ def ensure_running(settings: Settings) -> int:
     raise RuntimeError(f"The planner web app did not start. See the log: {settings.log_file}")
 
 
-def show(settings: Settings, plan_file: str | None, *, browser: bool = True) -> str:
-    """Show a plan in the planner (switching an open tab, or opening the browser)."""
+def show(settings: Settings, plan_file: str | None, *, browser: bool = True, connect: bool = False) -> str:
+    """Show a plan in the planner (switching an open tab, or opening the browser); connect: on the sign-in window."""
     port = ensure_running(settings)
     try:
-        return _request(port, "/api/show", {"plan": plan_file, "browser": browser}, timeout=15)["message"]
+        return _request(port, "/api/show", {"plan": plan_file, "browser": browser, "connect": connect}, timeout=15)["message"]
     except urllib.error.HTTPError as e:
         try:
             msg = json.loads(e.read().decode()).get("error")

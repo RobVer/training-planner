@@ -72,6 +72,7 @@ def manifest() -> dict:
                 "env": {
                     "GARMIN_PLANNER_PLANS_DIR": "${user_config.plans_dir}",
                     "GARMIN_PLANNER_HORIZON_DAYS": "${user_config.horizon_days}",
+                    "GARMIN_PLANNER_UPDATE_CHECK": "${user_config.update_check}",
                 },
             },
         },
@@ -92,6 +93,14 @@ def manifest() -> dict:
                 "default": 7,
                 "min": 1,
                 "max": 14,
+                "required": False,
+            },
+            "update_check": {
+                "type": "boolean",
+                "title": "Tell me when a new version is out",
+                "description": "Once a day, ask GitHub for the newest release of this extension (nothing about you or "
+                               "your training is sent) and show a notice in the planner when there is one.",
+                "default": True,
                 "required": False,
             },
         },

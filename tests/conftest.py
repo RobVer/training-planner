@@ -60,3 +60,9 @@ def plan(plan_text):
     report = validate(plan_text)
     assert report.ok, report.errors
     return report.plan
+
+
+@pytest.fixture(autouse=True)
+def no_update_check(monkeypatch):
+    """Tests never ask GitHub for releases (tests of the check itself switch it back on)."""
+    monkeypatch.setenv("GARMIN_PLANNER_UPDATE_CHECK", "false")

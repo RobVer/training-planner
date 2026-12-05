@@ -30,20 +30,35 @@ INSTRUCTIONS = """\
 Designs structured training plans (running, cycling, strength) and schedules them as workouts on the
 user's Garmin Connect calendar, which syncs them to the watch.
 
-Workflow: when the user asks for a workout program, write a plan (YAML, see the save_plan description for
-the format) and call save_plan; it validates the plan and automatically opens it in the visual planner
+Workflow: when the user asks for a workout program, do the intake below first (Garmin sign-in, start date,
+how the program should be shaped), then write a plan (YAML, see the save_plan description for the format)
+and call save_plan; it validates the plan and automatically opens it in the visual planner
 web app in the user's browser (or switches an open planner tab to it). Then summarise it in chat.
 To schedule: apply_plan (dry run) -> show the user the preview ->
 only after the user explicitly agrees, call apply_plan again with confirm=true and the returned
 confirmation_code. Deleting works the same way. Never pass confirm=true without the user's go-ahead.
 
+Starting a new program: never draft a plan straight from the first request. First:
+1. Call check_garmin_connection. If they aren't signed in it opens the planner on the Connect Garmin window;
+   tell them to sign in there while you ask your questions (never ask for the password in the chat).
+2. Always ask the start date (when the first workout should be), even if the request seems to imply one.
+3. Ask how the program should be shaped, in one short round of questions (skip what they already said or
+   what their Garmin data answers; offer a sensible default for each, so a quick "yes" is enough):
+   - the goal: an event or test and its date, a time goal (e.g. 5k in 19:30) or another target, and their
+     current level for it (recent race or best time, if the data doesn't show it);
+   - length of the program and how many sessions a week, which days they can train and how long on each
+     day, the day for the long session, and fixed commitments (a class or team training counts as load);
+   - sports to combine and how much each matters; strength work and its preferences (see below);
+   - equipment (power meter or smart trainer, HR strap, gym), injuries or limits, and how they like their
+     targets (pace, heart rate, power or % of FTP).
+   Then build the plan, and say which of their numbers you used.
+
 Planning well. Build every plan for the user who is asking, not for a template athlete:
 - Start from their actual level: get_thresholds (FTP, threshold pace and HR, race predictions, VO2 max),
-  get_recent_activities and get_fitness_forecast (how much they train now). Ask for what the data can't tell
-  you: the goal and its date, which days they can train and for how long, fixed commitments (a class or
-  team training counts as training load on that day), sports and equipment, and how they like their targets
-  (pace, heart rate, power or % of FTP). Set every target from their own numbers and say which numbers you
-  used. Don't carry another plan's weekly layout or targets over unless this user asked for it.
+  get_recent_activities and get_fitness_forecast (how much they train now), once they are signed in. Set
+  every target from their own numbers. Check that a time goal is realistic for their current level and
+  the time until the goal, and say so kindly if it isn't (suggest a realistic target or a longer program).
+  Don't carry another plan's weekly layout or targets over unless this user asked for it.
 - Give every plan that builds towards something a goal (goal: {date, name}): build towards it and taper, so
   they start it fresh but not detrained.
 - Easy / hard split: aim for roughly 80% of the endurance time easy (below about 85% of threshold) and 20%
@@ -306,7 +321,7 @@ def save_plan(
         except Exception as e:  # noqa: BLE001 - saving succeeded; showing is best effort
             log.warning("Could not show plan in app: %s", e)
             shown = f"\nCould not open the planner app ({e}); call open_planner_app to retry."
-    return f"Saved {path} ({len(report.plan.sessions)} sessions).{warn}{note}{shown}"
+    return f"Saved {path} ({len(report.plan.sessions)} sessions).{warn}{note}{shown}{_update_note()}"
 
 
 @mcp.tool(annotations=LOCAL_READ)
@@ -694,18 +709,65 @@ def open_planner_app(
     name = None
     if plan:
         name = _resolve_plan_path(plan).name
-    return _show_in_app(name, browser=open_browser)
+    return _show_in_app(name, browser=open_browser) + _update_note()
 
 
-def _show_in_app(plan_file: str | None, *, browser: bool = True) -> str:
+_update_told = False
+
+
+def _update_note() -> str:
+    """Once per session: a newer release of the extension, for Claude to pass on (empty otherwise)."""
+    global _update_told
+    if _update_told:
+        return ""
+    _update_told = True
+    from .updates import check, notice
+
+    try:
+        info = check(settings())
+    except Exception:  # noqa: BLE001 - never let the update check break a tool
+        return ""
+    return f"\n\n{notice(info)} Tell the user once." if info else ""
+
+
+@mcp.tool(annotations=LOCAL_READ)
+@guarded
+def check_garmin_connection(
+    open_signin: Annotated[bool, Field(description="If not signed in, open the planner on its Connect Garmin window")] = True,
+) -> str:
+    """Whether the user is signed in to Garmin Connect in this planner. Call it at the start of every new training
+    program, before the intake questions: when they are not signed in it opens the planner in their browser on the
+    Connect Garmin window (email, password, then the code Garmin sends, if any), so they can sign in while you ask
+    your questions; their thresholds and training history can then shape the plan. Never ask for the password
+    in the chat."""
+    from .tokens import TokenStore
+
+    if TokenStore(settings()).load() is not None:
+        try:
+            client().thresholds()  # a cheap read: is the stored session still accepted?
+            return ("Signed in to Garmin Connect: get_thresholds, get_recent_activities and get_fitness_forecast "
+                    "will work." + _update_note())
+        except AuthRequired:
+            pass  # stored but expired: sign in again below
+        except GarminError as e:
+            return f"Signed in to Garmin Connect, but Garmin didn't answer just now ({e}). Try the reads again later."
+    if not open_signin:
+        return "Not signed in to Garmin Connect."
+    shown = _show_in_app(None, connect=True)
+    return ("Not signed in to Garmin Connect. " + shown + " Ask the user to sign in there (email, password, and the "
+            "code Garmin sends if it asks); meanwhile go on with the intake questions, and read their Garmin data "
+            "once they say they're signed in." + _update_note())
+
+
+def _show_in_app(plan_file: str | None, *, browser: bool = True, connect: bool = False) -> str:
     """The planner web app runs as its own background program (it restarts itself on updates),
-    so this only starts it if needed and asks it to show the plan."""
+    so this only starts it if needed and asks it to show the plan (connect: on the sign-in window)."""
     from . import launcher
 
     if plan_file and not (settings().plans_dir / plan_file).exists():
         raise FileNotFoundError(f"{plan_file} is not in the plans directory {settings().plans_dir}")
     try:
-        return launcher.show(settings(), plan_file, browser=browser)
+        return launcher.show(settings(), plan_file, browser=browser, connect=connect)
     except RuntimeError as e:
         raise GarminError(f"Could not open the planner app: {e}") from None
 

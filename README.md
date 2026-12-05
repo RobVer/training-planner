@@ -40,9 +40,16 @@ natural language from **Claude Code** or **Claude Desktop** through an MCP serve
 2. Choose a folder for your plans (default: Documents/Training plans) and how many days ahead go to Garmin
    (default 7), then Install. No Python, uv or terminal needed: Claude Desktop's uv runtime downloads Python
    and the locked dependencies into the extension's own environment on first start.
-3. Ask Claude to open the planner, then **Settings > Garmin > Connect Garmin** to sign in (two-factor codes
-   work there). The session is kept in your system's credential store (a file in the config folder on
-   systems without one).
+3. Ask Claude for a training program. Claude first checks your Garmin connection; if you're not signed in it
+   opens the planner on the Connect Garmin form (two-factor codes work there; you can also use
+   **Settings > Garmin > Connect Garmin** any time). It then asks the start date and how you want the program
+   set up before it writes the plan. The session is kept in your system's credential store (a file in the
+   config folder on systems without one).
+
+**Updates:** installed extensions don't update themselves. Once a day the planner asks GitHub for the newest
+release (nothing about you or your training is sent) and shows a notice when there is one; Claude mentions it
+too. Download the new `.mcpb` and install it the same way, over the old one: your settings, plans and Garmin
+sign-in are kept. Switch the check off in the extension's settings ("Tell me when a new version is out").
 
 Build the package yourself: `uv run python extension/build.py` writes `manifest.json` (tools and version from
 the code), validates it and packs `dist/training-planner-<version>.mcpb` (needs Node.js for `npx`).

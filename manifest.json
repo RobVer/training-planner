@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "training-planner",
   "display_name": "Training Planner (for Garmin Connect)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Plan running, cycling and strength training with Claude and put the workouts on your Garmin watch.",
   "long_description": "Ask Claude for a training plan (a 5k block, a cycling build, strength alongside endurance) and it writes it as\nstructured workouts with exact paces, power or heart-rate targets, set from your own Garmin thresholds and training\nhistory. The plan opens in a visual planner in your browser, where you can move, edit, skip or mark workouts done.\n\n- Load checks on your own fitness: hard days back to back, a full leg day before a key session, fatigue vs fitness,\n  form on race day, and the easy/hard (80/20) split.\n- Today view with Garmin's training readiness, and an option to make a tough workout lighter on a low day.\n- Sends the next 7 days of workouts to Garmin Connect (and from there to your watch), only after you confirm.\n\nSign in to Garmin from the planner (Settings > Garmin > Connect Garmin). Your Garmin session is stored in your\nsystem's credential store on this computer. Uses the unofficial Garmin Connect API (python-garminconnect); not\naffiliated with or endorsed by Garmin.",
   "author": {
@@ -30,7 +30,8 @@
       ],
       "env": {
         "GARMIN_PLANNER_PLANS_DIR": "${user_config.plans_dir}",
-        "GARMIN_PLANNER_HORIZON_DAYS": "${user_config.horizon_days}"
+        "GARMIN_PLANNER_HORIZON_DAYS": "${user_config.horizon_days}",
+        "GARMIN_PLANNER_UPDATE_CHECK": "${user_config.update_check}"
       }
     }
   },
@@ -106,6 +107,10 @@
     {
       "name": "open_planner_app",
       "description": "Open the visual training planner in the user's browser: a calendar of the plan with each session's steps, targets and intensity profile, live Garmin status per session, and buttons to check against, write to, or remove from Garmin (each with an in-page confirmation step)."
+    },
+    {
+      "name": "check_garmin_connection",
+      "description": "Whether the user is signed in to Garmin Connect in this planner."
     }
   ],
   "user_config": {
@@ -123,6 +128,13 @@
       "default": 7,
       "min": 1,
       "max": 14,
+      "required": false
+    },
+    "update_check": {
+      "type": "boolean",
+      "title": "Tell me when a new version is out",
+      "description": "Once a day, ask GitHub for the newest release of this extension (nothing about you or your training is sent) and show a notice in the planner when there is one.",
+      "default": true,
       "required": false
     }
   },

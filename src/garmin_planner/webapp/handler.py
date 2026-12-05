@@ -8,6 +8,7 @@ import logging
 import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlparse
 
@@ -36,8 +37,8 @@ SKELETON = """<!doctype html>
 __BODY__
 </body></html>""".replace("__VERSION__", CODE_VERSION)  # a new URL per code version, so a browser never runs a cached old copy
 
-NO_PLANS = """<title>Training Planner</title><div style="max-width:640px;margin:60px auto;padding:0 16px;font-family:system-ui">
-<h1>No plans yet</h1><p>Plans directory: <code>__DIR__</code></p><p>Ask Claude to create a plan, or add a YAML file there.</p></div>"""
+# No plans yet (a new user): a welcome page with the Connect Garmin form, which opens Claude's first plan by itself.
+NO_PLANS = (Path(__file__).resolve().parent.parent / "web" / "welcome.html").read_text(encoding="utf-8")
 
 # POST /api/<name> -> app.api_<name>(body)
 POST_ROUTES = ("preview", "apply", "clear", "scheduled", "show", "shutdown", "move", "progress", "session", "edit",
@@ -55,7 +56,7 @@ def plan_page(app: PlannerApp, plan_name: str | None) -> bytes:
         path, plan = app.load(plan_name)
     except FileNotFoundError:
         if not app.plan_files():
-            return _page(NO_PLANS.replace("__DIR__", str(app.settings.plans_dir)))
+            return _page(NO_PLANS.replace("__DIR__", _h.escape(str(app.settings.plans_dir))))
         raise
     except PlanError as e:
         name = plan_name or (app.resolve(None).name if app.plan_files() else "")
