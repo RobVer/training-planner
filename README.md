@@ -48,8 +48,14 @@ natural language from **Claude Code** or **Claude Desktop** through an MCP serve
 
 **Updates:** installed extensions don't update themselves. Once a day the planner asks GitHub for the newest
 release (nothing about you or your training is sent) and shows a notice when there is one; Claude mentions it
-too. Download the new `.mcpb` and install it the same way, over the old one: your settings, plans and Garmin
-sign-in are kept. Switch the check off in the extension's settings ("Tell me when a new version is out").
+too. Download the new `.mcpb`, click **Stop the planner to update** in that notice (or close the planner tabs),
+and install it the same way, over the old one: your settings, plans and Garmin sign-in are kept. Switch the
+check off in the extension's settings ("Tell me when a new version is out").
+
+If installing fails with **EPERM / operation not permitted**, the planner is still running from the extension's
+folder and Windows won't replace files in use. It stops by itself a few minutes after Claude Desktop is closed and
+no planner tab is open; or restart the computer, or end the Training Planner `python.exe` in Task Manager. (Up to
+0.2.0 the planner kept running for two hours; from 0.2.1 on it stops after a few minutes.)
 
 Build the package yourself: `uv run python extension/build.py` writes `manifest.json` (tools and version from
 the code), validates it and packs `dist/training-planner-<version>.mcpb` (needs Node.js for `npx`).

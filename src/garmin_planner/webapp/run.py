@@ -15,7 +15,10 @@ from .app import DEFAULT_PORT, PlannerApp
 from .version import CODE_VERSION, PKG_DIR, code_stamp
 
 log = logging.getLogger(__name__)
-IDLE_SHUTDOWN_S = 2 * 3600
+# Stop when nothing has asked for a while: no open tab, and no MCP server (it checks in every minute while Claude
+# is open, launcher.keep_alive). A running planner holds the extension's files, which blocks installing an update.
+IDLE_SHUTDOWN_S = 4 * 60
+STARTUP_GRACE_S = 10 * 60  # started from the command line without a browser: time to open the link
 WATCH_INTERVAL_S = 2.0
 
 
@@ -23,7 +26,7 @@ def new_code_imports() -> bool:
     """Check that the updated code at least imports before handing over to it."""
     try:
         r = subprocess.run([sys.executable, "-c", "import garmin_planner.webapp"], capture_output=True,
-                           timeout=60, cwd=str(PKG_DIR.parent))
+                           timeout=60, cwd=str(PKG_DIR.parent), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as e:
         log.warning("Could not test the updated planner code: %s", e)
         return False
@@ -38,9 +41,11 @@ def _watch(app: PlannerApp) -> None:
     from ..launcher import spawn
 
     tried_stamp = CODE_VERSION
+    started = time.monotonic()
     while app.httpd is not None:
         time.sleep(WATCH_INTERVAL_S)
-        if time.monotonic() - app.last_request > IDLE_SHUTDOWN_S and not app.open_tabs():
+        now = time.monotonic()
+        if now - started > STARTUP_GRACE_S and now - app.last_request > IDLE_SHUTDOWN_S and not app.open_tabs():
             log.info("Planner web app idle for %d s; exiting", IDLE_SHUTDOWN_S)
             app.shutdown()
             return

@@ -775,6 +775,9 @@ def _show_in_app(plan_file: str | None, *, browser: bool = True, connect: bool =
 def main() -> None:
     setup_logging(settings())
     log.info("garmin-planner MCP server starting (config %s, plans %s)", settings().home, settings().plans_dir)
+    from .launcher import keep_alive
+
+    keep_alive(settings())
     mcp.run("stdio")
 
 

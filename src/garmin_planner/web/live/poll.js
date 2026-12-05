@@ -1,6 +1,6 @@
     // ---------------------------------------------------------------- plans list + live reload
     // Reload when the plan file changes (e.g. Claude edited it); switch when Claude shows another plan.
-    let lastPlans = "", pollFails = 0;
+    let lastPlans = "", pollFails = 0, stopped = false;
     // A newer release of the extension (checked against GitHub once a day): a bar at the top, until dismissed.
     function showUpdate(u) {
       if (!u || document.getElementById("gp-update") || sessionStorage.getItem("gp-update-hide") === u.latest) return;
@@ -10,8 +10,17 @@
         Settings → Desktop app → Extensions → Advanced settings → Install Extension. Your settings and plans are kept.</span>
         <a href="${esc(u.download || u.page)}" target="_blank" rel="noopener">Download ${esc(u.latest)}</a>
         <a href="${esc(u.page)}" target="_blank" rel="noopener">What's new</a>
-        <button type="button" aria-label="Hide this notice">×</button>`;
-      bar.querySelector("button").onclick = () => { sessionStorage.setItem("gp-update-hide", u.latest); bar.remove(); };
+        <button type="button" class="gp-update-stop">Stop the planner to update</button>
+        <button type="button" class="gp-update-x" aria-label="Hide this notice">×</button>`;
+      bar.querySelector(".gp-update-x").onclick = () => { sessionStorage.setItem("gp-update-hide", u.latest); bar.remove(); };
+      // A running planner holds the extension's files, so Windows refuses to install over it (EPERM).
+      bar.querySelector(".gp-update-stop").onclick = async () => {
+        try { await api("/api/shutdown", {}); } catch { /* it is stopping */ }
+        stopped = true;
+        bar.querySelector("span").innerHTML = `<b>The planner has stopped.</b> Install the new version now: Settings → Desktop app → Extensions →
+          Advanced settings → Install Extension. Then ask Claude to open the planner again.`;
+        bar.querySelector(".gp-update-stop").remove();
+      };
       document.body.prepend(bar);
     }
     // "#connect" (Claude opened the planner to sign in): the Connect Garmin window, unless already signed in.
@@ -41,9 +50,9 @@
         pollFails = 0;
       } catch {
         // Keep the page; after ~10 s without an answer, say so (an update restart takes only a few seconds).
-        if (++pollFails === 3) setNote("The planner app has stopped. Ask Claude to open the planner again, or run garmin-planner ui, then reload this page.", true);
+        if (!stopped && ++pollFails === 3) setNote("The planner app has stopped. Ask Claude to open the planner again, or run garmin-planner ui, then reload this page.", true);
       }
-      setTimeout(poll, 3000);
+      if (!stopped) setTimeout(poll, 3000);  // stopped for an update: don't keep it awake
     }
     poll();
 

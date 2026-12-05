@@ -113,18 +113,42 @@ def _spawn_app(settings: Settings, *, port: int, replace: bool) -> None:
     _detached(settings, args)
 
 
+# Windows: a hidden console, not DETACHED_PROCESS. A process without any console makes Windows open a NEW, visible
+# console for each console program it starts, and a venv's python.exe is a small launcher that starts the real
+# python.exe: that showed up as empty terminal windows. A hidden console is inherited, so nothing ever shows.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
 def _detached(settings: Settings, args: list[str]) -> subprocess.Popen:
     """A background process with no console window and no inherited pipes."""
     env = dict(os.environ, GARMIN_PLANNER_HOME=str(settings.home))
     kwargs: dict = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                         env=env, cwd=str(settings.home), close_fds=True)
     if os.name == "nt":
-        base = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        base = NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
         try:  # escape the parent's job object if allowed, so closing Claude does not kill the app mid-use
             return subprocess.Popen(args, creationflags=base | subprocess.CREATE_BREAKAWAY_FROM_JOB, **kwargs)
         except OSError:
             return subprocess.Popen(args, creationflags=base, **kwargs)
     return subprocess.Popen(args, start_new_session=True, **kwargs)
+
+
+def keep_alive(settings: Settings, every_s: float = 60.0) -> None:
+    """For the MCP server: tell a running planner every minute that Claude is still open (a daemon thread). The
+    planner stops itself a few minutes after the last sign of life and the last open tab (webapp.run), so it
+    doesn't hold the extension's files after Claude Desktop quits (Windows can't replace files in use)."""
+    import threading
+
+    def run() -> None:
+        while True:
+            time.sleep(every_s)
+            try:
+                st = read_state(settings)
+                if st:
+                    _request(int(st["port"]), "/api/health", timeout=2)
+            except Exception:  # noqa: BLE001 - not running, or busy: nothing to keep alive
+                pass
+    threading.Thread(target=run, name="planner-keep-alive", daemon=True).start()
 
 
 def ensure_running(settings: Settings) -> int:

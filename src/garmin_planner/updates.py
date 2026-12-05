@@ -92,5 +92,7 @@ def check(settings: Settings, *, now: float | None = None, fetch=_fetch) -> dict
 def notice(info: dict[str, Any]) -> str:
     """The update in words, for Claude to pass on."""
     return (f"Update available: Training Planner {info['latest']} (installed: {info['current']}). Download it from "
-            f"{info['page']} and install it over this one in Claude Desktop (Settings > Desktop app > Extensions > "
-            f"Advanced settings > Install Extension); settings and plans are kept.")
+            f"{info['page']}, close the planner tabs (or click Stop the planner in its update notice), then install "
+            f"it over this one in Claude Desktop (Settings > Desktop app > Extensions > Advanced settings > Install "
+            f"Extension); settings and plans are kept. If Windows says EPERM / operation not permitted, the planner "
+            f"is still running: wait a few minutes or restart the computer, then install again.")

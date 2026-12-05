@@ -66,3 +66,46 @@ def test_claude_hears_about_an_update_once(tmp_path, monkeypatch):
     monkeypatch.setattr(updates, "check", lambda settings: {"current": "0.2.0", "latest": "0.3.0", "page": "https://x", "download": None})
     first, second = server._update_note(), server._update_note()
     assert "Update available: Training Planner 0.3.0" in first and first.startswith("\n\n") and second == ""
+
+
+def test_background_processes_get_a_hidden_console_not_a_new_window(tmp_path, monkeypatch):
+    import os
+    import subprocess
+
+    from garmin_planner import launcher
+
+    seen = []
+    monkeypatch.setattr(subprocess, "Popen", lambda args, **kw: seen.append(kw) or object())
+    launcher._detached(Settings(home=tmp_path, plans_dir=tmp_path, horizon_days=7, token_backend="file"), ["x"])
+    if os.name == "nt":
+        flags = seen[0]["creationflags"]
+        assert flags & subprocess.CREATE_NO_WINDOW and not flags & subprocess.DETACHED_PROCESS
+    else:
+        assert seen[0]["start_new_session"]
+
+
+def test_planner_stops_itself_when_claude_and_the_tabs_are_gone(monkeypatch):
+    import time
+
+    from garmin_planner.webapp import run
+
+    class App:
+        httpd = object()
+        last_request = time.monotonic() - 3600
+        stopped = False
+
+        def open_tabs(self):
+            return []
+
+        def shutdown(self):
+            self.stopped, self.httpd = True, None
+    monkeypatch.setattr(run, "WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr(run, "STARTUP_GRACE_S", 0)
+    app = App()
+    run._watch(app)
+    assert app.stopped
+
+
+def test_update_notice_explains_the_install_blocker():
+    text = updates.notice({"current": "0.2.0", "latest": "0.2.1", "page": "https://x"})
+    assert "Stop the planner" in text and "EPERM" in text
