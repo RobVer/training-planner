@@ -33,7 +33,7 @@ natural language from **Claude Code** or **Claude Desktop** through an MCP serve
 
 1. Download `training-planner-<version>.mcpb` from the
    [latest release](https://github.com/RobVer/training-planner/releases/latest). In Claude Desktop open
-   **Settings > Extensions > Advanced settings > Install Extension...** and choose the file (dragging it onto
+   **Settings > Desktop app > Extensions > Advanced settings > Install Extension...** and choose the file (dragging it onto
    the Extensions page works too). Double-clicking the file only works if your system links `.mcpb` files to
    Claude; on Windows it usually asks which program to use. Claude Desktop shows
    **Training Planner (for Garmin Connect)**.
